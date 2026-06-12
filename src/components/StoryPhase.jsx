@@ -38,8 +38,13 @@ const SLIDES = [
 ];
 
 export default function StoryPhase({ onComplete, audioEnabled }) {
-  const [slide, setSlide] = useState(0);
+  const [slide,    setSlide]    = useState(0);
+  const [imgError, setImgError] = useState(false);
 
+  // Reset error flag when slide changes
+  useEffect(() => { setImgError(false); }, [slide]);
+
+  // Narration
   useEffect(() => {
     if (!audioEnabled) return;
     const { cancel } = narrate(getStoryNarration(slide), audioEnabled);
@@ -67,36 +72,67 @@ export default function StoryPhase({ onComplete, audioEnabled }) {
       </div>
 
       <div className="story-card" key={slide}>
-        {/* Image section */}
-        <div className="story-image-section" style={{ background: s.bg }}>
-          <div
-            className="story-image-placeholder"
-            role="img"
-            aria-label={`Illustration for: ${s.title}`}
-          >
-            {s.image}
-          </div>
+
+        {/* ── Image panel — sized to 1659×948 (16:9) native ratio ── */}
+        <div
+          className="story-image-section"
+          style={{
+            background: s.bg,
+            /* Use the exact image ratio so the panel expands naturally
+               with no letterbox bars and no cropping.                  */
+            aspectRatio: '1659 / 948',
+            height: 'auto',
+            /* Cap width so it never bleeds on very wide screens */
+            maxHeight: '420px',
+            overflow: 'hidden',
+          }}
+        >
+          {!imgError ? (
+            <img
+              src={s.image}
+              alt={s.title}
+              onError={() => setImgError(true)}
+              style={{
+                width:      '100%',
+                height:     '100%',
+                objectFit:  'cover',
+                objectPosition: 'center',
+                display:    'block',
+              }}
+            />
+          ) : (
+            /* Graceful fallback if the file is missing */
+            <div
+              style={{
+                width: '100%', height: '100%',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                fontSize: '5rem', opacity: 0.7,
+              }}
+              role="img"
+              aria-label={`Illustration for: ${s.title}`}
+            >
+              📏
+            </div>
+          )}
         </div>
 
-        {/* Content */}
+        {/* ── Text content ─────────────────────────────────────────── */}
         <div className="story-content">
           <h2 className="story-title">{s.title}</h2>
 
           <p className="story-text">{s.text}</p>
 
-          {/* Mascot speech */}
           <div className="story-speech">
             <span className="story-speech-robot" aria-hidden="true">🤖</span>
             <div className="story-speech-text">"{s.speech}"</div>
           </div>
 
-          {/* Key fact highlight */}
           <div className="story-highlight" role="note">
             ⭐ {s.highlight}
           </div>
         </div>
 
-        {/* Navigation */}
+        {/* ── Navigation bar ───────────────────────────────────────── */}
         <div className="story-progress">
           <div className="story-dots" role="tablist" aria-label="Slide navigation">
             {SLIDES.map((_, i) => (
@@ -130,6 +166,7 @@ export default function StoryPhase({ onComplete, audioEnabled }) {
             </button>
           </div>
         </div>
+
       </div>
     </div>
   );

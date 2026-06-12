@@ -11,60 +11,38 @@ import { stopAll }       from './utils/audio.js';
 const STORAGE_KEY = 'intellia_measurement_length_v1';
 
 const PHASES = [
-  { id: 'wonder',   label: 'Wonder',   icon: '🔍', num: '01' },
-  { id: 'story',    label: 'Story',    icon: '📖', num: '02' },
-  { id: 'simulate', label: 'Simulate', icon: '🧪', num: '03' },
-  { id: 'play',     label: 'Play',     icon: '🎮', num: '04' },
-  { id: 'reflect',  label: 'Reflect',  icon: '📓', num: '05' },
+  { id: 'wonder',   label: 'Wonder',   icon: '🔍' },
+  { id: 'story',    label: 'Story',    icon: '📖' },
+  { id: 'simulate', label: 'Simulate', icon: '🧪' },
+  { id: 'play',     label: 'Play',     icon: '🎮' },
+  { id: 'reflect',  label: 'Reflect',  icon: '📓' },
 ];
 
 const PHASE_ORDER = ['intro', 'wonder', 'story', 'simulate', 'play', 'reflect'];
-
 function phaseIndex(id) { return PHASE_ORDER.indexOf(id); }
 
 export default function App() {
-  const [phase, setPhase]                 = useState('intro');
-  const [completedPhases, setCompleted]   = useState(new Set());
-  const [audioEnabled, setAudioEnabled]   = useState(true);
-  const [playStats, setPlayStats]         = useState(null);
-  const containerRef                      = useRef(null);
+  // ── Always start at intro — never auto-resume ─────────────────
+  const [phase, setPhase]               = useState('intro');
+  const [completedPhases, setCompleted] = useState(new Set());
+  const [audioEnabled, setAudioEnabled] = useState(true);
+  const [playStats, setPlayStats]       = useState(null);
+  const containerRef                    = useRef(null);
 
-  // ── Session resume ────────────────────────────────────────────
+  // Clear any stale localStorage on mount so a page refresh always
+  // returns the user to the Intro screen.
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return;
-      const saved = JSON.parse(raw);
-      if (!saved.timestamp) return;
-      const age = Date.now() - saved.timestamp;
-      if (age > 24 * 60 * 60 * 1000) { localStorage.removeItem(STORAGE_KEY); return; }
-      if (saved.phase && PHASE_ORDER.includes(saved.phase)) {
-        setPhase(saved.phase);
-        // Mark everything before as completed
-        const idx = phaseIndex(saved.phase);
-        const done = new Set(PHASE_ORDER.slice(1, idx));
-        setCompleted(done);
-        if (saved.stats) setPlayStats(saved.stats);
-      }
-    } catch (_) {}
+    try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
   }, []);
 
-  // ── Scroll to top on phase change ─────────────────────────────
+  // Scroll to top whenever phase changes
   useEffect(() => {
-    containerRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+    if (containerRef.current) {
+      containerRef.current.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   }, [phase]);
 
-  // ── Save progress ─────────────────────────────────────────────
-  function saveProgress(state) {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({
-        ...state,
-        timestamp: Date.now(),
-      }));
-    } catch (_) {}
-  }
-
-  // ── Advance to phase ─────────────────────────────────────────
+  // ── Navigation helper ─────────────────────────────────────────
   const goTo = useCallback((nextPhase, fromPhase) => {
     stopAll();
     setCompleted(prev => {
@@ -73,29 +51,28 @@ export default function App() {
       return next;
     });
     setPhase(nextPhase);
-    saveProgress({ phase: nextPhase });
   }, []);
 
-  // ── Phase handlers ────────────────────────────────────────────
+  // ── Phase transition handlers ─────────────────────────────────
   const handleStart            = useCallback(() => goTo('wonder',   'intro'),    [goTo]);
   const handleWonderComplete   = useCallback(() => goTo('story',    'wonder'),   [goTo]);
   const handleStoryComplete    = useCallback(() => goTo('simulate', 'story'),    [goTo]);
   const handleSimulateComplete = useCallback(() => goTo('play',     'simulate'), [goTo]);
-  const handlePlayComplete     = useCallback((stats) => {
+
+  const handlePlayComplete = useCallback((stats) => {
     setPlayStats(stats);
     goTo('reflect', 'play');
-    saveProgress({ phase: 'reflect', stats });
   }, [goTo]);
 
   const handleRestart = useCallback(() => {
-    localStorage.removeItem(STORAGE_KEY);
     stopAll();
+    try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
     setPhase('intro');
     setCompleted(new Set());
     setPlayStats(null);
   }, []);
 
-  // ── Journey bar click (allow backward nav to completed phases) ─
+  // ── Journey bar: allow clicking back to any completed phase ───
   const handleJourneyClick = useCallback((phaseId) => {
     if (completedPhases.has(phaseId) || phase === phaseId) {
       stopAll();
@@ -103,15 +80,11 @@ export default function App() {
     }
   }, [completedPhases, phase]);
 
-  // ── Audio toggle ──────────────────────────────────────────────
   const toggleAudio = useCallback(() => {
-    setAudioEnabled(prev => {
-      if (prev) stopAll();
-      return !prev;
-    });
+    setAudioEnabled(prev => { if (prev) stopAll(); return !prev; });
   }, []);
 
-  // ── Render journey bar ────────────────────────────────────────
+  // ── Journey bar ───────────────────────────────────────────────
   function renderJourneyBar() {
     if (phase === 'intro') return null;
     return (
@@ -119,16 +92,25 @@ export default function App() {
         {PHASES.map((p, i) => {
           const isActive    = phase === p.id;
           const isCompleted = completedPhases.has(p.id);
-          const cls = `journey-step${isActive ? ' active' : ''}${isCompleted ? ' completed' : ''}`;
+          const cls = [
+            'journey-step',
+            isActive    ? 'active'    : '',
+            isCompleted ? 'completed' : '',
+          ].filter(Boolean).join(' ');
+
           return (
             <React.Fragment key={p.id}>
               {i > 0 && (
-                <div className={`journey-connector${isCompleted || phaseIndex(phase) > i ? ' done' : ''}`} />
+                <div
+                  className={`journey-connector${
+                    isCompleted || phaseIndex(phase) > i ? ' done' : ''
+                  }`}
+                />
               )}
               <button
                 className={cls}
                 onClick={() => handleJourneyClick(p.id)}
-                aria-label={`${p.label} phase${isCompleted ? ' (completed)' : ''}${isActive ? ' (current)' : ''}`}
+                aria-label={`${p.label}${isCompleted ? ' (completed)' : ''}${isActive ? ' (current)' : ''}`}
                 aria-current={isActive ? 'step' : undefined}
                 tabIndex={isCompleted || isActive ? 0 : -1}
               >
@@ -142,7 +124,7 @@ export default function App() {
     );
   }
 
-  // ── Render active phase ───────────────────────────────────────
+  // ── Phase renderer ────────────────────────────────────────────
   function renderPhase() {
     switch (phase) {
       case 'intro':
@@ -168,7 +150,6 @@ export default function App() {
 
       {renderJourneyBar()}
 
-      {/* Audio toggle (hidden on intro) */}
       {phase !== 'intro' && (
         <button
           className="audio-toggle-btn"
