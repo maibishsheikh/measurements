@@ -41,10 +41,8 @@ export default function StoryPhase({ onComplete, audioEnabled }) {
   const [slide,    setSlide]    = useState(0);
   const [imgError, setImgError] = useState(false);
 
-  // Reset error flag when slide changes
   useEffect(() => { setImgError(false); }, [slide]);
 
-  // Narration
   useEffect(() => {
     if (!audioEnabled) return;
     const { cancel } = narrate(getStoryNarration(slide), audioEnabled);
@@ -57,67 +55,46 @@ export default function StoryPhase({ onComplete, audioEnabled }) {
     if (slide < SLIDES.length - 1) setSlide(s => s + 1);
     else onComplete();
   };
-
   const goPrev = () => { if (slide > 0) setSlide(s => s - 1); };
 
   const s = SLIDES[slide];
 
   return (
-    <div className="story-phase">
-      <div
-        className="section-heading"
-        style={{ textAlign: 'center', marginBottom: 16, fontFamily: 'var(--font-display)' }}
-      >
-        📖 Story
-      </div>
+    /*
+     * Full-height container — fills the phase-container without scrolling.
+     * Journey bar is ~52px; phase-container has 0 vertical padding in story mode.
+     * The card itself is a flex column:
+     *   ┌─────────────────────────────┐
+     *   │  image  (flex-shrink:0)     │ ← max 42dvh, object-fit:cover
+     *   ├─────────────────────────────┤
+     *   │  content (flex:1, scroll)   │ ← only scrolls internally if tiny screen
+     *   ├─────────────────────────────┤
+     *   │  nav bar (flex-shrink:0)    │ ← always visible
+     *   └─────────────────────────────┘
+     */
+    <div className="story-phase-wrapper">
+      <div className="story-card story-card--fullheight" key={slide}>
 
-      <div className="story-card" key={slide}>
-
-        {/* ── Image panel — sized to 1659×948 (16:9) native ratio ── */}
+        {/* ── Image ──────────────────────────────────────────────── */}
         <div
           className="story-image-section"
-          style={{
-            background: s.bg,
-            /* Use the exact image ratio so the panel expands naturally
-               with no letterbox bars and no cropping.                  */
-            aspectRatio: '1659 / 948',
-            height: 'auto',
-            /* Cap width so it never bleeds on very wide screens */
-            maxHeight: '420px',
-            overflow: 'hidden',
-          }}
+          style={{ background: s.bg }}
         >
           {!imgError ? (
             <img
               src={s.image}
               alt={s.title}
               onError={() => setImgError(true)}
-              style={{
-                width:      '100%',
-                height:     '100%',
-                objectFit:  'cover',
-                objectPosition: 'center',
-                display:    'block',
-              }}
             />
           ) : (
-            /* Graceful fallback if the file is missing */
-            <div
-              style={{
-                width: '100%', height: '100%',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                fontSize: '5rem', opacity: 0.7,
-              }}
-              role="img"
-              aria-label={`Illustration for: ${s.title}`}
-            >
+            <div className="story-image-placeholder" role="img" aria-label={s.title}>
               📏
             </div>
           )}
         </div>
 
-        {/* ── Text content ─────────────────────────────────────────── */}
-        <div className="story-content">
+        {/* ── Text content ────────────────────────────────────────── */}
+        <div className="story-content story-content--scroll">
           <h2 className="story-title">{s.title}</h2>
 
           <p className="story-text">{s.text}</p>
@@ -132,7 +109,7 @@ export default function StoryPhase({ onComplete, audioEnabled }) {
           </div>
         </div>
 
-        {/* ── Navigation bar ───────────────────────────────────────── */}
+        {/* ── Navigation ──────────────────────────────────────────── */}
         <div className="story-progress">
           <div className="story-dots" role="tablist" aria-label="Slide navigation">
             {SLIDES.map((_, i) => (
@@ -149,19 +126,11 @@ export default function StoryPhase({ onComplete, audioEnabled }) {
 
           <div className="story-nav">
             {slide > 0 && (
-              <button
-                className="btn btn-secondary btn-sm"
-                onClick={goPrev}
-                aria-label="Previous slide"
-              >
+              <button className="btn btn-secondary btn-sm" onClick={goPrev}>
                 ← Back
               </button>
             )}
-            <button
-              className="btn btn-primary btn-sm"
-              onClick={goNext}
-              aria-label={slide < SLIDES.length - 1 ? 'Next slide' : 'Finish story'}
-            >
+            <button className="btn btn-primary btn-sm" onClick={goNext}>
               {slide < SLIDES.length - 1 ? 'Next →' : "Let's Simulate! 🧪"}
             </button>
           </div>

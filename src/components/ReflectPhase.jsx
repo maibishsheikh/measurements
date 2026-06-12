@@ -76,17 +76,17 @@ function Confetti() {
 }
 
 // ─── Reflect Question step ────────────────────────────────────────────────────
-function ReflectQuestion({ q, onCorrect, onWrong }) {
+function ReflectQuestion({ q, onCorrect, onWrong, audioEnabled = true }) {
   const [selected, setSelected] = useState(null);
 
   const handlePick = (idx) => {
     if (selected !== null) return;
     setSelected(idx);
     if (q.options[idx].correct) {
-      sounds.correct();
+      sounds.correct(audioEnabled);
       setTimeout(onCorrect, 900);
     } else {
-      sounds.wrong();
+      sounds.wrong(audioEnabled);
       setTimeout(onWrong, 900);
     }
   };
@@ -247,6 +247,7 @@ export default function ReflectPhase({ onRestart, playStats, audioEnabled }) {
             q={REFLECT_QUESTIONS[step]}
             onCorrect={handleCorrect}
             onWrong={handleWrong}
+            audioEnabled={audioEnabled}
           />
         </div>
       </div>

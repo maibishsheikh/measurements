@@ -155,7 +155,7 @@ function WorldPlay({ world, questions, onWorldComplete, audioEnabled }) {
 
   const handleAnswer = useCallback((option) => {
     if (answered) return;
-    sounds.click();
+    sounds.click(audioEnabled);
     const correct = String(option) === String(q.answer);
     const attempt = attempts + 1;
     setSelected(option);
@@ -163,7 +163,7 @@ function WorldPlay({ world, questions, onWorldComplete, audioEnabled }) {
     setAttempts(attempt);
 
     if (correct) {
-      sounds.correct();
+      sounds.correct(audioEnabled);
       const newStreak = streak + 1;
       const xp        = calcXP(attempt, newStreak);
       setScore(s => s + 1);
@@ -174,7 +174,7 @@ function WorldPlay({ world, questions, onWorldComplete, audioEnabled }) {
       setXpPopup({ xp, key: Date.now() });
       popupTimeout.current = setTimeout(() => setXpPopup(null), 1600);
     } else {
-      sounds.wrong();
+      sounds.wrong(audioEnabled);
       setStreak(0);
       const newLives = lives - 1;
       setLives(newLives);
@@ -303,7 +303,7 @@ function WorldComplete({ world, score, total, onContinue, audioEnabled }) {
   const unlocked = score >= 6;
 
   useEffect(() => {
-    sounds.badge();
+    sounds.badge(audioEnabled);
     if (!audioEnabled) return;
     const { cancel } = narrate(playWorldComplete(world.name, score, total), audioEnabled);
     return cancel;

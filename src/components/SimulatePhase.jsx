@@ -51,10 +51,10 @@ function RulerStation({ onStationDone, audioEnabled }) {
     setSelected(cm);
     if (cm === target) {
       setDone(true);
-      sounds.correct();
+      sounds.correct(audioEnabled);
       if (audioEnabled) narrate(simulateCorrectNarration(target), audioEnabled);
     } else {
-      sounds.wrong();
+      sounds.wrong(audioEnabled);
     }
   };
 
@@ -154,16 +154,16 @@ function ComparatorStation({ onStationDone, audioEnabled }) {
     if (done || tapOrder.includes(name)) return;
     const newOrder = [...tapOrder, name];
     setTapOrder(newOrder);
-    sounds.click();
+    sounds.click(audioEnabled);
     if (newOrder.length === items.length) {
       const sorted = [...items].sort((a, b) => a.length - b.length).map(i => i.name);
       const correct = JSON.stringify(newOrder) === JSON.stringify(sorted);
       if (correct) {
         setDone(true);
-        sounds.correct();
+        sounds.correct(audioEnabled);
         if (audioEnabled) narrate(simulateOrderCorrectNarration(), audioEnabled);
       } else {
-        sounds.wrong();
+        sounds.wrong(audioEnabled);
         setTimeout(() => setTapOrder([]), 700);
       }
     }
@@ -263,7 +263,7 @@ function SentenceStation({ onStationDone, audioEnabled }) {
 
   const handleDigit = (d) => {
     if (correct || input.length >= 3) return;
-    sounds.click();
+    sounds.click(audioEnabled);
     setInput(prev => prev + d);
   };
 
@@ -276,10 +276,10 @@ function SentenceStation({ onStationDone, audioEnabled }) {
     if (input.length === 0 || correct) return;
     if (parseInt(input, 10) === answer) {
       setCorrect(true);
-      sounds.correct();
+      sounds.correct(audioEnabled);
       if (audioEnabled) narrate(simulateSentenceCorrectNarration(), audioEnabled);
     } else if (input.length >= answer.toString().length + 1) {
-      sounds.wrong();
+      sounds.wrong(audioEnabled);
       setTimeout(() => setInput(''), 600);
     }
   }, [input, answer, correct, audioEnabled]);

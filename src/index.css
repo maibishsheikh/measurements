@@ -81,6 +81,12 @@ body { overflow-x: hidden; }
   z-index: 1;
 }
 
+/* Story phase needs zero padding so the card fills the full remaining height */
+.phase-container--story {
+  padding: 0;
+  overflow: hidden;
+}
+
 /* === JOURNEY BAR === */
 .journey-bar {
   display: flex;
@@ -563,44 +569,56 @@ body { overflow-x: hidden; }
 }
 
 /* === STORY PHASE === */
-.story-phase {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+/* ── Story phase: full-height, no outer scroll ─────────────────────────────── */
+
+/* Wrapper fills all available height inside .phase-container */
+.story-phase-wrapper {
   width: 100%;
-  padding: 8px 16px;
+  flex: 1;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  /* Remove side padding so the card reaches the edges cleanly */
+  padding: 0;
 }
 
+/* The card is a flex-column that fills the wrapper */
 .story-card {
   background: var(--bg-card);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border: 1px solid rgba(255,255,255,0.12);
   border-radius: var(--radius-xl);
-  max-width: 700px;
+  max-width: 720px;
   width: 100%;
   overflow: hidden;
   box-shadow: var(--shadow-card);
   animation: slideUp 0.35s ease;
 }
 
-.story-image-section {
-  /* Height is controlled by the inline aspect-ratio in StoryPhase.jsx
-     so this block only provides overflow guard and fallback flex centering. */
-  width: 100%;
-  height: auto;
-  background: linear-gradient(135deg, var(--purple-mid), var(--blue-deep));
+/* Full-height variant used by StoryPhase */
+.story-card--fullheight {
   display: flex;
-  align-items: stretch;
-  justify-content: center;
-  position: relative;
-  overflow: hidden;
+  flex-direction: column;
+  /* Fill the wrapper but never exceed the viewport minus journey bar */
+  height: 100%;
+  max-height: calc(100dvh - 54px);
+  border-radius: 0;         /* flush to edges on all screen sizes */
 }
 
-.story-image-placeholder {
-  font-size: 6rem;
-  opacity: 0.75;
-  animation: mascotFloat 3s ease-in-out infinite;
+/* Image section: fixed aspect-ratio capped at 42dvh so content + nav always fit */
+.story-image-section {
+  width: 100%;
+  /* Maintain 16:9 (1659×948) but never taller than 42% of viewport */
+  aspect-ratio: 1659 / 948;
+  max-height: 42dvh;
+  flex-shrink: 0;            /* never compressed by content below */
+  background: linear-gradient(135deg, var(--purple-mid), var(--blue-deep));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  position: relative;
 }
 
 .story-image-section img {
@@ -611,7 +629,21 @@ body { overflow-x: hidden; }
   display: block;
 }
 
+.story-image-placeholder {
+  font-size: 6rem;
+  opacity: 0.75;
+  animation: mascotFloat 3s ease-in-out infinite;
+}
+
+/* Content area scrolls internally on very small screens — nav stays visible */
 .story-content { padding: 28px 32px; }
+
+.story-content--scroll {
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;         /* required for flex children to scroll */
+  padding: 18px 24px;
+}
 
 .story-title {
   font-family: var(--font-display);
@@ -671,6 +703,7 @@ body { overflow-x: hidden; }
   padding: 14px 20px;
   border-top: 1px solid rgba(255,255,255,0.08);
   background: rgba(0,0,0,0.18);
+  flex-shrink: 0;   /* always pinned at bottom — never compressed */
 }
 
 .story-dots { display: flex; gap: 7px; }
@@ -1661,7 +1694,7 @@ body { overflow-x: hidden; }
 
 @media (max-width: 768px) {
   .glass-card { padding: 24px 18px; }
-  .story-content { padding: 20px 18px; }
+  /* story-content padding handled by .story-content--scroll */
   /* story-image-section height is driven by aspect-ratio — no override needed */
   .story-image-placeholder { font-size: 4rem; }
   .question-card { padding: 22px 18px; }

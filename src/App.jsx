@@ -161,7 +161,7 @@ export default function App() {
         </button>
       )}
 
-      <main className="phase-container" ref={containerRef}>
+      <main className={`phase-container${phase === 'story' ? ' phase-container--story' : ''}`} ref={containerRef}>
         {renderPhase()}
       </main>
     </div>
