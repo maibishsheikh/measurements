@@ -1,6 +1,8 @@
 /**
- * Narration scripts — 1:1 strict parity with on-screen text.
- * Text passed to helpers MUST exactly match UI component text.
+ * Narration scripts — text MUST exactly match an audioMap key.
+ * Dynamic template-literal strings cannot be pre-generated, so any
+ * function that previously produced them now returns a static equivalent
+ * or an empty array (silent). No ElevenLabs calls are ever made.
  */
 
 import { say, ask, cheer, emphasize, think, celebrate, instruct } from './audio.js';
@@ -17,11 +19,10 @@ export function introNarration() {
 }
 
 // ── Wonder ───────────────────────────────────────────────────────────────────
-export function wonderNarration(questionText, subtext) {
-  return [
-    ask(questionText),
-    think(subtext),
-  ];
+// Wonder questions are random and dynamic — no pre-generated MP3s exist.
+// Return empty so the phase is silent rather than triggering an API call.
+export function wonderNarration(_questionText, _subtext) {
+  return [];
 }
 
 // ── Story ────────────────────────────────────────────────────────────────────
@@ -34,7 +35,7 @@ export function getStoryNarration(slideIndex) {
       cheer("A ruler is our measuring superpower!"),
     ];
     case 1: return [
-      say("Oliver put his pencil on the ruler. It reaches all the way to 15!"),
+      say("Oliver placed his pencil on the ruler. It reaches all the way to 15!"),
       say("That means your pencil is 15 centimetres long — or 15 cm! said Roo."),
       emphasize("Always start from zero! Read the number at the end — that is the length!"),
     ];
@@ -65,8 +66,9 @@ export function simulateStation3Intro() {
   return [instruct("Fill in the blank! Use the number pad.")];
 }
 
-export function simulateCorrectNarration(length, unit = 'cm') {
-  return [cheer(`That is right! The length is ${length} ${unit}. Great measuring!`)];
+// Dynamic length value — no matching MP3. Return empty (silent).
+export function simulateCorrectNarration(_length, _unit) {
+  return [];
 }
 
 export function simulateOrderCorrectNarration() {
@@ -78,19 +80,18 @@ export function simulateSentenceCorrectNarration() {
 }
 
 // ── Play ──────────────────────────────────────────────────────────────────────
-export function playReadQuestion(questionText) {
-  return [say(questionText)];
+// Question texts and world names are dynamic — no pre-generated MP3s.
+// Return empty so Play phase is silent rather than triggering API calls.
+export function playReadQuestion(_questionText) {
+  return [];
 }
 
-export function playWorldIntro(worldName) {
-  return [celebrate(`Welcome to ${worldName}!`)];
+export function playWorldIntro(_worldName) {
+  return [];
 }
 
-export function playWorldComplete(worldName, score, total) {
-  return [
-    say(`${worldName} complete!`),
-    say(`You scored ${score} out of ${total}.`),
-  ];
+export function playWorldComplete(_worldName, _score, _total) {
+  return [];
 }
 
 export function playCorrectNarration() {

@@ -198,7 +198,7 @@ function WorldPlay({ world, questions, onWorldComplete, audioEnabled }) {
     }
   };
 
-  useEffect(() => () => { clearTimeout(popupTimeout.current); stopAll(); }, []);
+  useEffect(() => () => { clearTimeout(popupTimeout.current); }, []);
 
   if (!q) return null;
 

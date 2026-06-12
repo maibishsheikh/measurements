@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { narrate, stopAll } from '../utils/audio.js';
+import { narrate } from '../utils/audio.js';
 import { wonderNarration }  from '../utils/narration.js';
 
 const WONDER_QUESTIONS = [
@@ -41,9 +41,6 @@ export default function WonderPhase({ onComplete, audioEnabled }) {
     );
     return cancel;
   }, [audioEnabled, chosen]);
-
-  // Cleanup on unmount
-  useEffect(() => () => stopAll(), []);
 
   const particles = useMemo(() =>
     Array.from({ length: 12 }, (_, i) => ({

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import RulerDiagram from './RulerDiagram.jsx';
 import LengthBar    from './LengthBar.jsx';
 import BarModel     from './BarModel.jsx';
-import { narrate, sounds, stopAll } from '../utils/audio.js';
+import { narrate, sounds } from '../utils/audio.js';
 import {
   simulateStation1Intro,
   simulateStation2Intro,
@@ -396,8 +396,6 @@ export default function SimulatePhase({ onComplete, audioEnabled }) {
     if (station < STATIONS.length - 1) setStation(s => s + 1);
     else onComplete();
   };
-
-  useEffect(() => () => stopAll(), []);
 
   const S = STATIONS[station];
 

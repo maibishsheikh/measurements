@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { narrate, sounds, stopAll } from '../utils/audio.js';
+import { narrate, sounds } from '../utils/audio.js';
 import {
   reflectIntroNarration,
   reflectConfidenceNarration,
@@ -205,8 +205,6 @@ export default function ReflectPhase({ onRestart, playStats, audioEnabled }) {
     const { cancel } = narrate(script, audioEnabled);
     return cancel;
   }, [step, audioEnabled]);
-
-  useEffect(() => () => stopAll(), []);
 
   const handleCorrect = () => {
     setCorrect(c => c + 1);

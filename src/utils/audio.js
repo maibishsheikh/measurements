@@ -1,34 +1,26 @@
 /**
- * ElevenLabs Audio Engine — module-level singleton.
+ * Static MP3-only Audio Engine — module-level singleton.
  *
- * Cross-phase audio bleed fix: uses a generation counter instead of a
- * boolean flag. Every new narrate() call increments the counter. Old
- * async loops detect their generation is stale and stop immediately,
- * even if they were mid-fetch when the phase switched.
+ * ALL narration comes exclusively from pre-generated MP3 files listed in
+ * audioMap.js. There is NO ElevenLabs API call, NO browser TTS, NO fetch.
+ * If a text string has no entry in audioMap the segment is skipped silently.
  *
- * No Web Speech API. No browser TTS. Silent skip on failure.
+ * This eliminates the primary source of phase-bleed: async ElevenLabs fetches
+ * that outlive their generation and play into the next phase.
+ *
+ * Bleed prevention — generation counter + _resolveCurrentSpeak:
+ * ─────────────────────────────────────────────────────────────
+ * stopAll() increments _gen AND immediately resolves the in-flight _speak()
+ * promise. Without the resolve, pause() would leave the narrate() loop frozen
+ * at `await _speak(...)`, unable to reach the generation check and exit.
  */
 
 import { audioMap } from './audioMap.js';
 
-const VOICE_ID = 'Xb7hH8MSUJpSbSDYk0k2';   // Alice
-const MODEL_ID = 'eleven_multilingual_v2';
-const EL_TTS   = `https://api.elevenlabs.io/v1/text-to-speech/${VOICE_ID}`;
-
-const SPEECH_STYLES = {
-  statement:    { stability: 0.20, similarity_boost: 0.55, style: 0.50, use_speaker_boost: true },
-  question:     { stability: 0.20, similarity_boost: 0.55, style: 0.55, use_speaker_boost: true },
-  encouragement:{ stability: 0.16, similarity_boost: 0.50, style: 0.65, use_speaker_boost: true },
-  emphasis:     { stability: 0.16, similarity_boost: 0.50, style: 0.60, use_speaker_boost: true },
-  thinking:     { stability: 0.24, similarity_boost: 0.60, style: 0.35, use_speaker_boost: true },
-  celebration:  { stability: 0.12, similarity_boost: 0.45, style: 0.75, use_speaker_boost: true },
-  instruction:  { stability: 0.20, similarity_boost: 0.55, style: 0.50, use_speaker_boost: true },
-};
-
-// ─── Module-level singletons ──────────────────────────────────────────────────
-let _gen          = 0;          // generation counter — increments on every stopAll()
-let currentAudio  = null;
-const elCache     = new Map();  // `${style}::${text}` → blob URL
+// ─── Module-level state ───────────────────────────────────────────────────────
+let _gen                 = 0;    // increments on every stopAll()
+let _currentAudio        = null; // the Audio element currently playing
+let _resolveCurrentSpeak = null; // resolve() of the in-flight _speak() promise
 
 // ─── Segment helpers ──────────────────────────────────────────────────────────
 export const say       = (t) => ({ text: t, style: 'statement'     });
@@ -39,97 +31,61 @@ export const think     = (t) => ({ text: t, style: 'thinking'      });
 export const celebrate = (t) => ({ text: t, style: 'celebration'   });
 export const instruct  = (t) => ({ text: t, style: 'instruction'   });
 
-// ─── Stop — increments generation so ALL pending loops abort ─────────────────
+// ─── stopAll ──────────────────────────────────────────────────────────────────
 export function stopAll() {
-  _gen++;                          // invalidates every in-flight narrate() loop
-  if (currentAudio) {
-    currentAudio.pause();
-    try { currentAudio.src = ''; } catch (_) {}
-    currentAudio = null;
+  _gen++;
+
+  if (_currentAudio) {
+    _currentAudio.pause();
+    try { _currentAudio.src = ''; } catch (_) {}
+    _currentAudio = null;
+  }
+
+  if (_resolveCurrentSpeak) {
+    const resolve        = _resolveCurrentSpeak;
+    _resolveCurrentSpeak = null;
+    resolve(); // unblocks _speak() → loop advances → gen check fires → loop exits
   }
 }
 
-// ─── Resolve URL for one segment ─────────────────────────────────────────────
-export async function getAudioUrl(text, style = 'statement') {
+// ─── Resolve a text string to a static MP3 path ───────────────────────────────
+// Returns the audioMap path, or null if not found. Never fetches anything.
+export function getAudioUrl(text) {
   if (!text) return null;
-
-  // 1. Pre-generated static asset
-  if (audioMap[text]) return audioMap[text];
-
-  // 2. In-memory cache
-  const key = `${style}::${text}`;
-  if (elCache.has(key)) return elCache.get(key);
-
-  const vs = SPEECH_STYLES[style] || SPEECH_STYLES.statement;
-
-  try {
-    // Dev: API key exposed in browser via .env.local → call ElevenLabs directly
-    // Prod: no client key → go through /api/elevenlabs Vercel serverless proxy
-    const clientKey = import.meta.env?.VITE_ELEVENLABS_API_KEY;
-    let res;
-
-    if (clientKey) {
-      res = await fetch(EL_TTS, {
-        method: 'POST',
-        headers: {
-          'xi-api-key':   clientKey,
-          'Content-Type': 'application/json',
-          'Accept':       'audio/mpeg',
-        },
-        body: JSON.stringify({ text, model_id: MODEL_ID, voice_settings: vs }),
-      });
-    } else {
-      res = await fetch('/api/elevenlabs', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          text, voice_id: VOICE_ID, model_id: MODEL_ID, voice_settings: vs,
-        }),
-      });
-    }
-
-    if (!res.ok) return null;
-
-    const blob = await res.blob();
-    const url  = URL.createObjectURL(blob);
-
-    // LRU eviction at 200 entries
-    if (elCache.size >= 200) {
-      const first = elCache.keys().next().value;
-      URL.revokeObjectURL(elCache.get(first));
-      elCache.delete(first);
-    }
-    elCache.set(key, url);
-    return url;
-  } catch (_) {
-    return null;   // always silent-skip, never fall back to browser TTS
-  }
+  return audioMap[text] ?? null;
 }
 
-// ─── Play one URL (respects generation) ──────────────────────────────────────
+// ─── Play a single static MP3 path ───────────────────────────────────────────
 function _speak(url, myGen) {
   return new Promise((resolve) => {
     if (!url || _gen !== myGen) { resolve(); return; }
 
-    if (currentAudio) {
-      currentAudio.pause();
-      try { currentAudio.src = ''; } catch (_) {}
+    if (_currentAudio) {
+      _currentAudio.pause();
+      try { _currentAudio.src = ''; } catch (_) {}
+      _currentAudio = null;
     }
 
     const audio  = new Audio(url);
     audio.volume = 0.95;
-    currentAudio = audio;
+    _currentAudio = audio;
 
-    audio.onended = () => { currentAudio = null; resolve(); };
-    audio.onerror = () => { currentAudio = null; resolve(); };
+    _resolveCurrentSpeak = resolve;
 
-    audio.play().catch(() => { currentAudio = null; resolve(); });
+    const done = () => {
+      _resolveCurrentSpeak = null;
+      _currentAudio        = null;
+      resolve();
+    };
+
+    audio.onended = done;
+    audio.onerror = done;
+    audio.play().catch(done);
   });
 }
 
-// ─── Sequential narration — generation-safe ───────────────────────────────────
+// ─── Sequential narration (MP3-only, synchronous URL resolution) ──────────────
 export function narrate(segments, audioEnabled = true) {
-  // Stop whatever was playing and claim a new generation slot
   stopAll();
   const myGen = _gen;
 
@@ -139,37 +95,33 @@ export function narrate(segments, audioEnabled = true) {
 
   const promise = (async () => {
     for (let i = 0; i < segments.length; i++) {
-      if (_gen !== myGen) break;                    // phase switched — abort
+      if (_gen !== myGen) break;
 
-      const { text, style } = segments[i];
+      const { text } = segments[i];
+      const url = getAudioUrl(text); // synchronous — no await, no fetch, no race
 
-      // Eagerly preload the next segment while this one plays
-      if (i + 1 < segments.length) {
-        getAudioUrl(segments[i + 1].text, segments[i + 1].style);
-      }
+      if (!url) continue; // no MP3 for this text → skip silently
 
-      const url = await getAudioUrl(text, style);
+      if (_gen !== myGen) break;
 
-      if (_gen !== myGen) break;                    // check again after async fetch
       await _speak(url, myGen);
     }
   })();
 
   return {
-    cancel:  () => stopAll(),   // stopAll() increments _gen, aborting this loop
+    cancel:  () => stopAll(),
     promise,
   };
 }
 
-// ─── Eager preload without playback ──────────────────────────────────────────
-export function preloadNarration(segments) {
-  segments?.forEach(({ text, style }) => getAudioUrl(text, style));
+// ─── Eager preload (no-op — browser will cache on first play) ─────────────────
+export function preloadNarration(_segments) {
+  // Nothing to do: all assets are static MP3s served by the same origin.
+  // The browser caches them automatically after the first request.
 }
 
-// ─── UI sound effects — only fire when audioEnabled ──────────────────────────
-// These use the Web Audio API for SFX tones (not browser TTS).
-// They are gated by the audioEnabled parameter passed from each component.
-function _tone(freq, dur, type = 'sine', gain = 0.26) {
+// ─── UI sound effects (Web Audio API oscillator tones) ───────────────────────
+function _tone(freq, dur, type = 'sine', gain = 0.25) {
   try {
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
     const osc = ctx.createOscillator();
@@ -185,7 +137,6 @@ function _tone(freq, dur, type = 'sine', gain = 0.26) {
   } catch (_) {}
 }
 
-// Each sound function accepts an optional `enabled` param so callers can gate them
 export const sounds = {
   correct: (enabled = true) => {
     if (!enabled) return;
@@ -193,8 +144,8 @@ export const sounds = {
     setTimeout(() => _tone(659, 0.13), 90);
     setTimeout(() => _tone(784, 0.16), 190);
   },
-  wrong:  (enabled = true) => enabled && _tone(220, 0.18, 'sawtooth', 0.20),
-  click:  (enabled = true) => enabled && _tone(880, 0.05, 'sine',     0.13),
+  wrong:  (enabled = true) => { if (enabled) _tone(220, 0.18, 'sawtooth', 0.18); },
+  click:  (enabled = true) => { if (enabled) _tone(880, 0.05, 'sine', 0.12); },
   badge:  (enabled = true) => {
     if (!enabled) return;
     [523, 659, 784, 1047].forEach((f, i) =>
