@@ -1,119 +1,164 @@
-/**
- * Narration scripts — text MUST exactly match an audioMap key.
- * Dynamic template-literal strings cannot be pre-generated, so any
- * function that previously produced them now returns a static equivalent
- * or an empty array (silent). No ElevenLabs calls are ever made.
- */
+// src/utils/narration.js
+// Pedagogical narration scripts for Measurement: Length in cm & m
 
-import { say, ask, cheer, emphasize, think, celebrate, instruct } from './audio.js';
+export function say(text)       { return { text, style: 'statement' }; }
+export function ask(text)       { return { text, style: 'question' }; }
+export function cheer(text)     { return { text, style: 'celebration' }; }
+export function emphasize(text) { return { text, style: 'emphasis' }; }
+export function think(text)     { return { text, style: 'thinking' }; }
+export function celebrate(text) { return { text, style: 'celebration' }; }
+export function instruct(text)  { return { text, style: 'instruction' }; }
+export function encourage(text) { return { text, style: 'encouragement' }; }
 
-export { say, ask, cheer, emphasize, think, celebrate, instruct };
-
-// ── Intro ────────────────────────────────────────────────────────────────────
+// ─── Intro Screen ─────────────────────────────────────────────────────────────
 export function introNarration() {
   return [
-    celebrate("Welcome to Measurement: Length in Centimetres and Metres!"),
-    say("Today we'll learn how to measure, compare, and work with lengths."),
-    cheer("Are you ready to become a Measuring Champion? Let's start!"),
+    say("Welcome to Measurement Length in centimetres and metres!"),
+    say("Join Emma and Oliver to explore how we measure, compare, and solve real-world length problems!"),
   ];
 }
 
-// ── Wonder ───────────────────────────────────────────────────────────────────
-// Wonder questions are random and dynamic — no pre-generated MP3s exist.
-// Return empty so the phase is silent rather than triggering an API call.
-export function wonderNarration(_questionText, _subtext) {
-  return [];
+// ─── Wonder Phase ─────────────────────────────────────────────────────────────
+export function wonderNarration() {
+  return [
+    think("Have you ever wondered how long your pencil really is, or how tall a classroom door stands?"),
+    say("Centimetres help us measure small objects, while metres help us measure long distances."),
+    ask("Let's investigate how to measure accurately from zero!"),
+  ];
 }
 
-// ── Story ────────────────────────────────────────────────────────────────────
-export function getStoryNarration(slideIndex) {
-  switch (slideIndex) {
-    case 0: return [
-      say("Emma found a ruler on her desk. What is this for? she asked Roo."),
-      say("This ruler helps us measure length! Each small mark is 1 centimetre."),
-      emphasize("Each mark on a ruler equals 1 centimetre!"),
-      cheer("A ruler is our measuring superpower!"),
-    ];
-    case 1: return [
-      say("Oliver placed his pencil on the ruler. It reaches all the way to 15!"),
-      say("That means your pencil is 15 centimetres long — or 15 cm! said Roo."),
-      emphasize("Always start from zero! Read the number at the end — that is the length!"),
-    ];
-    case 2: return [
-      say("Roo, how long is the classroom door? asked Emma."),
-      say("It is too long for centimetres! We use metres for long things."),
-      emphasize("100 centimetres make 1 metre — and we write it as 1 m!"),
-      cheer("Big things need big units!"),
-    ];
-    case 3: return [
-      say("Now we can measure anything with centimetres and metres!"),
-      celebrate("You are now Measuring Champions! Let us practise!"),
-    ];
-    default: return [];
+// ─── Story Phase ──────────────────────────────────────────────────────────────
+export function storyNarration(panelIndex) {
+  switch (panelIndex) {
+    case 0:
+      return [
+        say("Emma found a shiny yellow ruler on her desk. What are all these little numbered marks for, she asked Roo the robot."),
+        emphasize("This ruler helps us measure length! Each mark from 0 is 1 centimetre, or cm for short."),
+      ];
+    case 1:
+      return [
+        say("Oliver placed his sharp orange pencil along the ruler. He lined up the eraser at 0, and the pencil tip reached all the way to 15!"),
+        cheer("Look at that! Because the tip touches 15, your pencil is exactly 15 centimetres long!"),
+      ];
+    case 2:
+      return [
+        say("How long is the classroom door? asked Emma. Our 30 cm ruler is way too short to measure the whole doorway!"),
+        emphasize("For big and long distances, we use metres! It takes 100 centimetres joined together to make 1 metre."),
+      ];
+    case 3:
+      return [
+        say("Now Emma and Oliver can measure ribbons, pencils, desks, and entire corridors with centimetres and metres!"),
+        celebrate("You are now ready to be a Measuring Champion! Let's test your skills in the simulation labs!"),
+      ];
+    default:
+      return [];
   }
 }
 
-// ── Simulate ──────────────────────────────────────────────────────────────────
-export function simulateStation1Intro() {
-  return [instruct("This object starts at zero. Where does it end? Tap the number on the ruler!")];
+// ─── Simulate Phase Stations ──────────────────────────────────────────────────
+export function simStationIntro(stationIndex) {
+  switch (stationIndex) {
+    case 0:
+      return [
+        instruct("Station A: Ruler Workbench! Place the item at 0 cm and tap the correct ending centimetre mark!"),
+      ];
+    case 1:
+      return [
+        instruct("Station B: Ribbon Sorter! Compare lengths and tap the ribbons from shortest to longest!"),
+      ];
+    case 2:
+      return [
+        instruct("Station C: Metre Builder! Place measuring rods into the track to build an exact 1-metre (100 cm) length!"),
+      ];
+    case 3:
+      return [
+        instruct("Station D: Length Bar Model Studio! Solve joining and cutting length word problems!"),
+      ];
+    default:
+      return [];
+  }
 }
 
-export function simulateStation2Intro() {
-  return [ask("Which is the shortest? Tap the bars from shortest to longest!")];
+// ─── Practice (Play) Phase ────────────────────────────────────────────────────
+export function playQuestionNarration(questionText) {
+  return [
+    ask(questionText),
+  ];
 }
 
-export function simulateStation3Intro() {
-  return [instruct("Fill in the blank! Use the number pad.")];
-}
-
-// Dynamic length value — no matching MP3. Return empty (silent).
-export function simulateCorrectNarration(_length, _unit) {
-  return [];
-}
-
-export function simulateOrderCorrectNarration() {
-  return [cheer("You ordered them from shortest to longest! Well done!")];
-}
-
-export function simulateSentenceCorrectNarration() {
-  return [celebrate("Correct! You completed the length sentence!")];
-}
-
-// ── Play ──────────────────────────────────────────────────────────────────────
-// Question texts and world names are dynamic — no pre-generated MP3s.
-// Return empty so Play phase is silent rather than triggering API calls.
-export function playReadQuestion(_questionText) {
-  return [];
-}
-
-export function playWorldIntro(_worldName) {
-  return [];
-}
-
-export function playWorldComplete(_worldName, _score, _total) {
-  return [];
-}
-
-export function playCorrectNarration() {
-  return [cheer("Correct! Great work!")];
+export function playCorrectNarration(streak = 1) {
+  if (streak >= 5) {
+    return [
+      celebrate("Incredible streak! You are a true measuring prodigy!"),
+    ];
+  }
+  if (streak >= 3) {
+    return [
+      cheer("Fantastic work! Three in a row!"),
+    ];
+  }
+  const compliments = [
+    "Spot on! Great measuring!",
+    "Correct! Well done!",
+    "Excellent thinking!",
+    "Super job! That's right!",
+  ];
+  return [
+    say(compliments[Math.floor(Math.random() * compliments.length)]),
+  ];
 }
 
 export function playWrongNarration() {
-  return [say("Not quite — let's look at the explanation.")];
+  const hints = [
+    "Not quite! Look closely at the numbers and try again.",
+    "Give it another shot! Remember to count carefully.",
+    "Keep going! Check the starting and ending marks.",
+  ];
+  return [
+    encourage(hints[Math.floor(Math.random() * hints.length)]),
+  ];
 }
 
-// ── Reflect ───────────────────────────────────────────────────────────────────
-export function reflectIntroNarration() {
-  return [ask("What did you learn about measurement today?")];
+export function playHint1Narration() {
+  return [
+    think("Here is a helpful clue! Check the difference between the lengths."),
+  ];
 }
 
-export function reflectConfidenceNarration() {
-  return [ask("How confident do you feel about measuring with centimetres and metres?")];
+export function playHint2Narration() {
+  return [
+    emphasize("Key rule: 100 centimetres make 1 whole metre!"),
+  ];
+}
+
+export function districtCompleteNarration() {
+  return [
+    celebrate("World Complete! You have unlocked the next measuring territory!"),
+  ];
+}
+
+// ─── Boss Battles ─────────────────────────────────────────────────────────────
+export function bossStartNarration() {
+  return [
+    emphasize("Boss Battle started! Answer all questions correctly with 3 lives to claim your reward!"),
+  ];
+}
+
+export function bossWinNarration() {
+  return [
+    celebrate("Victory! You conquered the boss and earned the special Champion Badge!"),
+  ];
+}
+
+// ─── Reflect Phase ────────────────────────────────────────────────────────────
+export function reflectNarration() {
+  return [
+    say("Time to reflect on your learning! Review your key takeaways and check your scorecard."),
+  ];
 }
 
 export function reflectCompleteNarration() {
   return [
-    celebrate("Amazing work! You are a Measuring Champion!"),
-    say("You have learned to measure with centimetres and metres."),
+    celebrate("Congratulations! You are officially a Grand Measuring Master!"),
   ];
 }

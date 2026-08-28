@@ -1,0 +1,53 @@
+// src/data/storyContent.js
+// 4-Panel Pedagogical Story for Grade 2 Measurement: Length in cm & m
+
+export const STORY_PANELS = [
+  {
+    panel: 0,
+    title: 'Emma Discovers the Ruler',
+    character: 'Emma',
+    characterEmoji: '👧',
+    image: '/images/1.png',
+    text: 'Emma found a shiny yellow ruler on her desk. "What are all these little numbered marks for?" she asked Roo the robot.',
+    speech: 'This ruler helps us measure length! Each mark from 0 is 1 centimetre, or cm for short.',
+    highlight: 'Always start at 0 cm! Each mark on the ruler equals 1 centimetre.',
+    imageEmoji: '📏',
+    imageBg: 'linear-gradient(135deg, #4a2c8a 0%, #1a237e 100%)',
+  },
+  {
+    panel: 1,
+    title: 'Oliver Measures His Pencil',
+    character: 'Oliver',
+    characterEmoji: '👦',
+    image: '/images/2.png',
+    text: 'Oliver placed his sharp orange pencil along the ruler. He lined up the eraser at 0, and the pencil tip reached all the way to 15!',
+    speech: 'Look at that! Because the tip touches 15, your pencil is exactly 15 centimetres (15 cm) long!',
+    highlight: 'Read the number at the very end of the object to find its exact length.',
+    imageEmoji: '✏️',
+    imageBg: 'linear-gradient(135deg, #1a237e 0%, #283593 100%)',
+  },
+  {
+    panel: 2,
+    title: 'When We Need Metres',
+    character: 'Emma & Oliver',
+    characterEmoji: '👫',
+    image: '/images/3.png',
+    text: '"How long is the classroom door?" asked Emma. "Our 30 cm ruler is way too short to measure the whole doorway!"',
+    speech: 'For big and long distances, we use metres! It takes 100 centimetres joined together to make 1 metre (1 m).',
+    highlight: '100 centimetres = 1 metre (100 cm = 1 m). Use metres for tall or long objects!',
+    imageEmoji: '🚪',
+    imageBg: 'linear-gradient(135deg, #0d1b3e 0%, #1a237e 100%)',
+  },
+  {
+    panel: 3,
+    title: 'Measuring Champions!',
+    character: 'Emma & Oliver',
+    characterEmoji: '🏆',
+    image: '/images/4.png',
+    text: 'Now Emma and Oliver can measure ribbons, pencils, desks, and entire corridors with centimetres and metres!',
+    speech: 'You are now ready to be a Measuring Champion! Let\'s test your skills in the simulation labs!',
+    highlight: 'Master cm for small objects and m for large objects. Let\'s explore!',
+    imageEmoji: '✨',
+    imageBg: 'linear-gradient(135deg, #7c3aed 0%, #4a2c8a 100%)',
+  },
+];
